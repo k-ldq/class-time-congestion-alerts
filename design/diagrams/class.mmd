@@ -1,0 +1,104 @@
+classDiagram
+  direction TB
+  class Student {
+    +int studentId
+    +String fullName
+    +String email
+    -String passwordHash
+    +register()
+    +signIn()
+  }
+  class Commute {
+    +int commuteId
+    +String originLabel
+    +GeoPoint origin
+    +String campusGate
+    +int bufferMinutes
+    +update()
+  }
+  class ClassDay {
+    +int classDayId
+    +Weekday weekday
+    +LocalTime firstClassTime
+    +bool isActive
+    +usualDeparture(usualMin) LocalTime
+  }
+  class SkipDay {
+    +int skipId
+    +LocalDate skipDate
+  }
+  class TravelTimeReading {
+    +int readingId
+    +DateTime observedAt
+    +DateTime departureTime
+    +int currentMinutes
+    +int usualMinutes
+    +DataSource source
+    +String scenario
+    +isFresh(now) bool
+  }
+  class DepartureCheck {
+    +int checkId
+    +LocalDate checkDate
+    +DateTime runAt
+    +LocalTime usualDeparture
+    +LocalTime leaveBy
+    +int delayMinutes
+    +CheckStatus status
+  }
+  class Alert {
+    +int alertId
+    +AlertType alertType
+    +LocalTime newLeaveBy
+    +String reason
+    +DateTime sentAt
+    +DateTime openedAt
+  }
+  class DepartureCheckService {
+    +runCheck(classDayId, checkTime) DepartureCheck
+    -evaluate(classDay, reading, now) DepartureCheck
+    -needsNewAlert(check, lastAlert) bool
+  }
+  class CheckScheduler {
+    +scheduleChecks(date)
+  }
+  class TrafficProvider {
+    <<interface>>
+    +getTravelTimes(commute, departureTime) TravelTimeReading
+  }
+  class SimulatedTrafficProvider {
+    +String scenario
+  }
+  class LiveTrafficProvider {
+    +String apiKeyRef
+  }
+  class NotificationService {
+    +send(alert)
+  }
+  class CheckStatus {
+    <<enumeration>>
+    ON_TRACK
+    LEAVE_EARLIER
+    LEAVE_NOW
+    NO_DATA
+  }
+  class AlertType {
+    <<enumeration>>
+    LEAVE_EARLIER
+    LEAVE_NOW
+    DATA_UNAVAILABLE
+  }
+  Student "1" -- "0..1" Commute : owns
+  Commute "1" *-- "0..5" ClassDay : has
+  ClassDay "1" -- "0..*" SkipDay
+  Commute "1" -- "0..*" TravelTimeReading
+  ClassDay "1" -- "0..*" DepartureCheck
+  DepartureCheck "0..*" --> "0..1" TravelTimeReading : uses
+  DepartureCheck "1" -- "0..1" Alert : raises
+  CheckScheduler ..> DepartureCheckService : triggers
+  DepartureCheckService ..> TrafficProvider : calls
+  DepartureCheckService ..> NotificationService : calls
+  TrafficProvider <|.. SimulatedTrafficProvider
+  TrafficProvider <|.. LiveTrafficProvider
+  DepartureCheck ..> CheckStatus
+  Alert ..> AlertType

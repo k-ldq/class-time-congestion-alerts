@@ -1,0 +1,34 @@
+sequenceDiagram
+  autonumber
+  participant SC as Check<br/>Scheduler
+  participant DCS as DepartureCheck<br/>Service
+  participant DB as Repository<br/>(PostgreSQL)
+  participant TP as TrafficProvider<br/>(simulated in IS 498)
+  participant NS as Notification<br/>Service
+  actor ST as Student Driver
+  SC->>DCS: runCheck(classDayId,<br/>checkTime)
+  DCS->>DB: load ClassDay,<br/>Commute, SkipDay
+  DB-->>DCS: first class, buffer, origin
+  DCS->>TP: getTravelTimes(commute,<br/>plannedDeparture)
+  alt reading returned and fresh (≤ 10 min)
+    TP-->>DCS: TravelTimeReading<br/>(current, usual, source)
+    DCS->>DB: save TravelTimeReading
+    DCS->>DCS: evaluate()
+    Note right of DCS: computes delay,<br/>leave_by, status
+    DCS->>DB: save DepartureCheck<br/>(status, reading_id)
+    opt LEAVE_EARLIER or LEAVE_NOW, and new alert needed
+      DCS->>DB: save Alert<br/>(new_leave_by, reason)
+      DCS->>NS: send(alert, deviceToken)
+      NS-->>ST: push "Leave earlier: leave by 06:56"<br/>(traffic 21 min slower than usual)
+    end
+  else timeout (> 8 s), error, or stale reading
+    TP-->>DCS: null / error
+    DCS->>DB: save DepartureCheck<br/>(status = NO_DATA)
+    opt final check (− 10 min)
+      DCS->>DB: save Alert(type =<br/>DATA_UNAVAILABLE)
+      DCS->>NS: send(alert, deviceToken)
+      NS-->>ST: push "Can't confirm traffic:<br/>leave by 07:17 or earlier"
+    end
+  end
+  ST->>DCS: open Today screen (UC-08)
+  DCS-->>ST: latest DepartureCheck and Alert

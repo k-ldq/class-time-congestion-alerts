@@ -1,0 +1,68 @@
+erDiagram
+  direction LR
+  STUDENT ||--o| COMMUTE : "owns"
+  COMMUTE ||--o{ CLASS_DAY : "has"
+  COMMUTE ||--o{ TRAVEL_TIME_READING : "measured by"
+  CLASS_DAY ||--o{ DEPARTURE_CHECK : "checked by"
+  CLASS_DAY ||--o{ SKIP_DAY : "skipped on"
+  TRAVEL_TIME_READING |o--o{ DEPARTURE_CHECK : "used by"
+  DEPARTURE_CHECK ||--o| ALERT : "raises"
+  STUDENT {
+    int student_id PK
+    string full_name
+    string email UK
+    string password_hash
+    datetime created_at
+  }
+  COMMUTE {
+    int commute_id PK
+    int student_id FK,UK
+    string origin_label
+    decimal origin_lat
+    decimal origin_lng
+    string campus_gate
+    int buffer_minutes
+    datetime updated_at
+  }
+  CLASS_DAY {
+    int class_day_id PK
+    int commute_id FK
+    smallint weekday
+    time first_class_time
+    boolean is_active
+  }
+  SKIP_DAY {
+    int skip_id PK
+    int class_day_id FK
+    date skip_date
+  }
+  TRAVEL_TIME_READING {
+    int reading_id PK
+    int commute_id FK
+    datetime observed_at
+    datetime departure_time
+    int current_minutes
+    int usual_minutes
+    string source
+    string scenario
+  }
+  DEPARTURE_CHECK {
+    int check_id PK
+    int class_day_id FK
+    int reading_id FK
+    date check_date
+    datetime run_at
+    time usual_departure
+    time leave_by
+    int delay_minutes
+    string status
+  }
+  ALERT {
+    int alert_id PK
+    int check_id FK,UK
+    string alert_type
+    time new_leave_by
+    string reason
+    datetime sent_at
+    datetime opened_at
+  }

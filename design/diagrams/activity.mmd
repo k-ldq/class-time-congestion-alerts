@@ -1,0 +1,23 @@
+flowchart TD
+  S([Scheduler fires check<br/>at usual departure − 60 / − 30 / − 10 min]) --> A{Class day active<br/>and not skipped?}
+  A -- No --> E1([End: no check])
+  A -- Yes --> B[Fetch Travel Times<br/>current_minutes, usual_minutes]
+  B --> C{Reading received and<br/>observed ≤ 10 min ago?}
+  C -- No --> D[Save DepartureCheck<br/>status = NO_DATA]
+  D --> D2{Final check<br/>at − 10 min?}
+  D2 -- Yes --> D3[Send DATA_UNAVAILABLE alert:<br/>'Traffic data unavailable — leave by<br/>your usual time or earlier']
+  D2 -- No --> E2([End: retry at next check])
+  D3 --> E3([End])
+  C -- Yes --> F[Compute delay = current − usual<br/>leave_by = class start − buffer − current]
+  F --> G{leave_by ≤ now?}
+  G -- Yes --> H[status = LEAVE_NOW]
+  G -- No --> I{delay ≥ max 5 min,<br/>15% of usual ?}
+  I -- No --> J[status = ON_TRACK]
+  I -- Yes --> K[status = LEAVE_EARLIER]
+  H --> L{New alert needed?<br/>first alert, status worsened,<br/>or leave_by ≥ 5 min earlier<br/>than last alert}
+  K --> L
+  L -- Yes --> M[Create Alert with new leave-by<br/>time and reason; send push]
+  L -- No --> N[Update Today screen only]
+  J --> N
+  M --> O([End])
+  N --> O

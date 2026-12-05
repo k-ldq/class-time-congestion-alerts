@@ -1,0 +1,28 @@
+digraph UC {
+  rankdir=LR; graph [fontname="Helvetica", fontsize=12, nodesep=0.35, ranksep=0.9, pad=0.3];
+  node [fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9, arrowhead=none];
+  student [shape=none, label="", image="actor.png", height=1.0, width=0.6, fixedsize=true, xlabel="Student Driver"];
+  sched   [shape=none, label="", image="actor.png", height=1.0, width=0.6, fixedsize=true, xlabel="Scheduler\n(system clock)"];
+  tds     [shape=box, style="rounded", label="«system»\nTraffic Data Service\n(simulated in GP1)"];
+  subgraph cluster_sys {
+    label="Class-Time Congestion Alerts (LeaveBy)"; labeljust=l; style=rounded; color="#555555"; fontsize=13;
+    node [shape=ellipse, style=filled, fillcolor="#EEF3FB", color="#2F5597"];
+    uc1 [label="UC-01\nSign Up / Sign In"];
+    uc2 [label="UC-02\nSave Commute and Buffer"];
+    uc3 [label="UC-03\nSave Weekly\nFirst-Class Times"];
+    uc8 [label="UC-08\nView Today's Status"];
+    uc9 [label="UC-09\nView Alert History"];
+    uc10 [label="UC-10\nSkip a Class Day"];
+    uc4 [label="UC-04\nRun Departure Check"];
+    uc5 [label="UC-05\nFetch Travel Times"];
+    uc6 [label="UC-06\nSend Leave-Earlier Alert"];
+    uc7 [label="UC-07\nFlag Missing\nTraffic Data"];
+  }
+  student -> uc1; student -> uc2; student -> uc3; student -> uc8; student -> uc9; student -> uc10;
+  sched -> uc4;
+  uc5 -> tds;
+  uc4 -> uc5 [style=dashed, arrowhead=vee, label="«include»"];
+  uc6 -> uc4 [style=dashed, arrowhead=vee, label="«extend»\n[delay ≥ threshold]"];
+  uc7 -> uc4 [style=dashed, arrowhead=vee, label="«extend»\n[no fresh reading]"];
+}

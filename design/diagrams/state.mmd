@@ -1,0 +1,13 @@
+stateDiagram-v2
+  [*] --> PENDING : check scheduled
+  PENDING --> NO_DATA : no fresh reading
+  PENDING --> ON_TRACK : delay below threshold
+  PENDING --> LEAVE_EARLIER : delay ≥ threshold
+  PENDING --> LEAVE_NOW : leave_by ≤ now
+  NO_DATA --> PENDING : next check
+  ON_TRACK --> PENDING : next check
+  LEAVE_EARLIER --> PENDING : next check
+  LEAVE_NOW --> [*] : student departs / class starts
+  ON_TRACK --> [*] : final check done
+  LEAVE_EARLIER --> [*] : final check done
+  NO_DATA --> [*] : final check done (DATA_UNAVAILABLE alert sent)
