@@ -231,7 +231,7 @@
         const last=S.alerts.find(a=>a.day===S.day && a.type!=="DATA_UNAVAILABLE");
         const need=!last || (c.status==="LEAVE_NOW"&&last.type!=="LEAVE_NOW") || (last.leaveBy-c.leaveBy>=DA.realertMin);
         if(need){
-          pushAlert({type:c.status, leaveBy:c.leaveBy, lateBy:c.lateBy,
+          pushAlert({type:c.status, leaveBy:c.leaveBy, lateBy:c.lateBy, delay:c.delay, current:c.current, usual:c.usual,
             reason:`Traffic is ${c.delay} min slower than usual (${c.current} min now vs ${c.usual} min usual).`});
         } else addLog(`  no new alert (leave-by unchanged since last alert)`);
       }
@@ -250,9 +250,11 @@
     const n=$("notif");
     const cls=toMin(S.days[a.day].t);
     let h,b;
-    if(a.type==="LEAVE_EARLIER"){h=`Leave earlier: leave by ${fmt(a.leaveBy)}`; b=`For your ${fmt(cls)} class. ${a.reason}`;}
-    else if(a.type==="LEAVE_NOW"){h=`Leave now: you may be ~${a.lateBy} min late`; b=`For your ${fmt(cls)} class. ${a.reason}`;}
-    else {h="Can’t confirm traffic"; b=`No traffic data for your route. Leave by your usual time (${fmt(a.leaveBy)}) or earlier.`;}
+    // one short line so nothing is cut off in the banner; the full reason stays in Alert history
+    const why=`${fmt(cls)} class · traffic +${a.delay} min (${a.current} vs ${a.usual} min)`;
+    if(a.type==="LEAVE_EARLIER"){h=`Leave earlier: leave by ${fmt(a.leaveBy)}`; b=why;}
+    else if(a.type==="LEAVE_NOW"){h=`Leave now: you may be ~${a.lateBy} min late`; b=why;}
+    else {h="Can’t confirm traffic"; b=`Leave by ${fmt(a.leaveBy)} (your usual time) or earlier.`;}
     n.innerHTML=`<button type="button" class="open" id="nOpen" aria-label="Open LeaveBy: ${esc(h)}"><div class="t"><span>LeaveBy · simulated</span><span>${fmt(a.at)}</span></div>
       <div class="h">${esc(h)}</div><div class="b">${esc(b)}</div></button>
       <button type="button" class="x" id="nClose" aria-label="Dismiss notification">×</button>`;
