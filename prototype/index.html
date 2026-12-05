@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeaveBy — IS 498 clickable prototype (simulated traffic)</title>
+<style>
+  :root{
+    --ink:#14213D; --muted:#4A5568; --line:#D9DEE7; --bg:#F4F6FA; --card:#FFFFFF;
+    --blue:#1F4E9E; --blue-soft:#E7EEFA;
+    --ok:#146C43; --ok-soft:#E3F4EA;
+    --warn:#9A4A00; --warn-soft:#FFF0DE;
+    --late:#A4161A; --late-soft:#FDE7E7;
+    --nodata:#3D4451; --nodata-soft:#ECEEF2;
+    --sim:#6B3FA0; --sim-soft:#F1EAFB;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  .wrap{max-width:1120px;margin:0 auto;padding:24px 16px 48px;display:grid;grid-template-columns:390px 1fr;gap:32px;align-items:start}
+  @media (max-width:860px){.wrap{grid-template-columns:1fr}}
+  header.page{max-width:1120px;margin:0 auto;padding:24px 16px 0}
+  header.page h1{font-size:22px;margin:0 0 4px}
+  header.page p{margin:0;color:var(--muted);font-size:14px}
+  /* phone */
+  .phone{width:390px;max-width:100%;height:780px;background:var(--card);border:1px solid var(--line);border-radius:28px;overflow:hidden;position:relative;box-shadow:0 8px 28px rgba(20,33,61,.12);display:flex;flex-direction:column}
+  .simbar{background:var(--sim);color:#fff;font-size:12px;font-weight:600;padding:6px 14px;text-align:center;letter-spacing:.02em}
+  .appbar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .appbar .brand{font-weight:700;font-size:18px}
+  .appbar .clock{font-size:13px;color:var(--muted)}
+  .screen{flex:1;overflow:auto;padding:18px}
+  .tabs{display:flex;border-top:1px solid var(--line)}
+  .tabs button{flex:1;border:0;background:#fff;padding:12px 4px;font-size:13px;color:var(--muted);min-height:48px;cursor:pointer}
+  .tabs button[aria-current="page"]{color:var(--blue);font-weight:700;box-shadow:inset 0 3px 0 var(--blue)}
+  h2{font-size:20px;margin:0 0 6px}
+  p.lead{margin:0 0 16px;color:var(--muted);font-size:14px;line-height:1.45}
+  label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+  input,select{width:100%;font:inherit;font-size:15px;padding:11px 12px;border:1px solid #AEB6C4;border-radius:10px;background:#fff;color:var(--ink);min-height:44px}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:48px;border-radius:12px;border:0;background:var(--blue);color:#fff;font-size:15px;font-weight:600;cursor:pointer;margin-top:18px}
+  .btn.secondary{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+  .btn:focus-visible,.tabs button:focus-visible,input:focus-visible,select:focus-visible,.ctl button:focus-visible{outline:3px solid #F2A900;outline-offset:2px}
+  .steps{display:flex;gap:6px;margin-bottom:14px}
+  .steps span{flex:1;height:5px;border-radius:3px;background:var(--line)}
+  .steps span.on{background:var(--blue)}
+  .daygrid{display:grid;grid-template-columns:62px 1fr 92px;gap:8px;align-items:center}
+  .daygrid .d{font-weight:600;font-size:14px}
+  .daygrid label.chk{display:flex;align-items:center;gap:6px;margin:0;font-weight:500;font-size:13px}
+  .daygrid input[type=checkbox]{width:20px;height:20px;min-height:0}
+  .stepper{display:flex;align-items:center;gap:10px}
+  .stepper button{width:48px;height:48px;border-radius:12px;border:1px solid #AEB6C4;background:#fff;font-size:22px;cursor:pointer;color:var(--ink)}
+  .stepper output{font-size:28px;font-weight:700;min-width:90px;text-align:center}
+  /* status card */
+  .status{border-radius:16px;padding:18px;margin-bottom:14px}
+  .status .tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;padding:4px 8px;border-radius:6px;margin-bottom:10px}
+  .status .big{font-size:34px;font-weight:800;line-height:1.1;margin:2px 0 6px}
+  .status .why{font-size:14px;line-height:1.45}
+  .s-ok{background:var(--ok-soft)} .s-ok .tag{background:var(--ok);color:#fff}
+  .s-warn{background:var(--warn-soft)} .s-warn .tag{background:var(--warn);color:#fff}
+  .s-late{background:var(--late-soft)} .s-late .tag{background:var(--late);color:#fff}
+  .s-nodata{background:var(--nodata-soft);border:2px dashed #8A93A3} .s-nodata .tag{background:var(--nodata);color:#fff}
+  .s-none{background:var(--blue-soft)} .s-none .tag{background:var(--blue);color:#fff}
+  table.facts{width:100%;border-collapse:collapse;font-size:14px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  table.facts td{padding:9px 12px;border-bottom:1px solid var(--line)}
+  table.facts td:last-child{text-align:right;font-weight:600}
+  table.facts tr:last-child td{border-bottom:0}
+  .srcnote{font-size:12px;color:var(--sim);background:var(--sim-soft);padding:8px 10px;border-radius:8px;margin-top:10px}
+  /* notification */
+  .notif{position:absolute;left:6px;right:6px;top:4px;background:#fff;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.28);display:none;z-index:5;align-items:stretch}
+  .notif.show{display:flex}
+  .notif .open{flex:1;min-width:0;text-align:left;background:none;border:0;padding:7px 4px 7px 12px;font:inherit;color:var(--ink);cursor:pointer;border-radius:14px 0 0 14px}
+  .notif .t{font-size:11px;color:var(--muted);display:flex;justify-content:space-between}
+  .notif .h{font-weight:700;margin:2px 0 1px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .notif .b{font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .notif .x{flex:none;width:44px;background:none;border:0;border-left:1px solid var(--line);font-size:20px;color:var(--muted);cursor:pointer;border-radius:0 14px 14px 0}
+  .notif .open:focus-visible,.notif .x:focus-visible{outline:3px solid #F2A900;outline-offset:-3px}
+  .err{color:var(--late);font-size:13px;font-weight:600;margin-top:6px}
+  .warnbox{background:var(--warn-soft);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:12px;line-height:1.45}
+  .warnbox .btn{margin-top:8px;min-height:44px}
+  .consent{display:flex;gap:10px;align-items:flex-start;margin-top:16px}
+  .consent input{width:22px;height:22px;min-height:0;flex:none;margin-top:2px}
+  .consent label{font-weight:400;margin:0;font-size:13px;line-height:1.45}
+  .stepn{font-size:12px;color:var(--muted);margin:-8px 0 8px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .chip{min-height:44px;padding:6px 12px;border-radius:22px;border:1px solid #AEB6C4;background:#fff;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+  .chip[aria-pressed="true"]{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .btn.link{background:none;color:var(--blue);text-decoration:underline;margin-top:6px}
+  .status .next{font-size:13px;margin-top:8px;color:var(--ink);opacity:.85}
+  details.how{margin-top:4px}
+  details.how summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--blue);min-height:44px;display:flex;align-items:center}
+  details.how p{font-size:13px;color:var(--muted);margin:0 0 8px;line-height:1.45}
+  .hist{list-style:none;margin:0;padding:0}
+  .hist li{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;font-size:14px}
+  .hist li .m{color:var(--muted);font-size:12px}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:30px 10px}
+  /* demo controls */
+  .ctl{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+  .ctl h3{margin:0 0 4px;font-size:17px}
+  .ctl .sub{font-size:13px;color:var(--muted);margin:0 0 14px}
+  .ctl fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;margin:0 0 14px}
+  .ctl legend{font-weight:700;font-size:13px;padding:0 6px}
+  .seg{display:flex;flex-wrap:wrap;gap:8px}
+  .ctl button{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #AEB6C4;background:#fff;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+  .ctl button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .rule{font-size:13px;line-height:1.5;background:var(--bg);border-radius:10px;padding:12px}
+  .rule code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+  .log{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:#0F172A;color:#E2E8F0;border-radius:10px;padding:10px;max-height:180px;overflow:auto;white-space:pre-wrap;margin:0}
+  .journeys{font-size:13px;line-height:1.5;margin:0;padding-left:18px}
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>LeaveBy — Class-Time Congestion Alerts (IS 498 clickable prototype, revised after heuristic review)</h1>
+  <p>Every travel time on this page is <strong>simulated</strong>. No live traffic data is used in IS 498. The rule and thresholds shown are design assumptions (DA-1 to DA-4) to be calibrated in IS 499.</p>
+</header>
+
+<div class="wrap">
+  <div>
+    <div class="phone" id="phone" aria-label="Phone prototype">
+      <div class="simbar" role="note">SIMULATED TRAFFIC — IS 498 PROTOTYPE</div>
+      <div class="appbar"><span class="brand">LeaveBy</span><span class="clock" id="clock"></span></div>
+      <div class="notif" id="notif" role="alert" aria-live="assertive"></div>
+      <main class="screen" id="screen"></main>
+      <nav class="tabs" id="tabs" aria-label="App sections"></nav>
+    </div>
+  </div>
+
+  <aside class="ctl" aria-label="Demo controls (not part of the app)">
+    <h3>Demo controls</h3>
+    <p class="sub">Outside the app. Stands in for the Traffic Data Service and the Scheduler so the examiners can walk each journey.</p>
+
+    <fieldset>
+      <legend>1 · Traffic scenario (SimulatedTrafficProvider)</legend>
+      <div class="seg" id="scen">
+        <button type="button" data-v="normal">Normal day</button>
+        <button type="button" data-v="heavy">Bad traffic day</button>
+        <button type="button" data-v="missing">Traffic data missing</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>2 · Scheduler check (relative to usual departure)</legend>
+      <div class="seg" id="chk">
+        <button type="button" data-v="60">Check at −60 min</button>
+        <button type="button" data-v="30">Check at −30 min</button>
+        <button type="button" data-v="10">Final check at −10 min</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>3 · Day</legend>
+      <div class="seg" id="dayc"></div>
+    </fieldset>
+
+    <div class="seg" style="margin-bottom:14px">
+      <button type="button" id="run">Run departure check (UC-04)</button>
+      <button type="button" id="reset">Reset prototype</button>
+    </div>
+
+    <div class="rule" id="rule"></div>
+
+    <h3 style="margin-top:16px">Check log</h3>
+    <pre class="log" id="log" aria-live="polite"></pre>
+
+    <h3 style="margin-top:16px">Journeys to show</h3>
+    <ol class="journeys">
+      <li><strong>Setup:</strong> Reset, then Get started → commute → class times → buffer.</li>
+      <li><strong>Normal day:</strong> Normal day + any check → green “On track”, no notification.</li>
+      <li><strong>Bad traffic day:</strong> Bad traffic + −60 → “Leave earlier” alert; then −10 → “Leave now”.</li>
+      <li><strong>Missing data:</strong> Data missing + −60 → grey “Can’t confirm”; −10 → “data unavailable” notice. Never green.</li>
+    </ol>
+  </aside>
+</div>
+
+<script>
+(function(){
+  const DAYS=["Sun","Mon","Tue","Wed","Thu"];
+  const DAYNAMES={Sun:"Sunday",Mon:"Monday",Tue:"Tuesday",Wed:"Wednesday",Thu:"Thursday"};
+  const AREAS=["KSU — Parking area A (example)","KSU — Parking area B (example)","KSU — Parking area C (example)"];
+  const TMIN="06:00", TMAX="22:00"; // sanity range for a first class (design choice)
+  // Simulated travel times in minutes (design data, not measurements)
+  const SIM={ normal:{usual:28,current:31}, heavy:{usual:28,current:49}, missing:{usual:28,current:null} };
+  // Design assumptions
+  const DA={minDelay:5, pctDelay:0.15, freshMin:10, realertMin:5};
+
+  const initial=()=>({
+    screen:"welcome", tab:"today", setupStep:1, setupDone:false, email:"student@student.ksu.edu.sa", consent:false, err:{}, warnNoDays:false, ackNoDays:false, draft:null,
+    commute:{origin:"Home — Al Narjis", area:AREAS[0]},
+    days:{Sun:{on:true,t:"08:00"},Mon:{on:true,t:"10:00"},Tue:{on:true,t:"08:00"},Wed:{on:true,t:"13:00"},Thu:{on:false,t:"08:00"}},
+    buffer:15, scenario:"normal", check:"60", day:"Sun",
+    skipped:{}, lastCheck:null, alerts:[], log:[]
+  });
+  let S=initial();
+
+  const $=id=>document.getElementById(id);
+  const toMin=t=>{const [h,m]=t.split(":").map(Number);return h*60+m};
+  const fmt=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+  function plan(){
+    const d=S.days[S.day]; if(!d.on) return null;
+    const start=toMin(d.t), usual=SIM[S.scenario].usual;
+    const usualDep=start-S.buffer-usual;
+    const now=usualDep-Number(S.check);
+    return {start,usual,usualDep,now};
+  }
+
+  // UC-04 Run Departure Check — mirrors the activity diagram
+  function runCheck(){
+    const p=plan();
+    if(!p){ S.lastCheck={status:"NONE"}; addLog(`${S.day}: no class day → no check`); return render(); }
+    if(S.skipped[S.day]){ S.lastCheck={status:"SKIPPED"}; addLog(`${S.day}: skipped by student → no check`); return render(); }
+    const sim=SIM[S.scenario];
+    const reading = sim.current==null ? null : {current:sim.current, usual:sim.usual, observedAgo:1, source:"SIMULATED"};
+    const isFinal = S.check==="10";
+    let c={day:S.day, run:p.now, usualDep:p.usualDep, start:p.start, final:isFinal};
+    if(!reading || reading.observedAgo>DA.freshMin){
+      c.status="NO_DATA";
+      addLog(`check ${fmt(p.now)} (−${S.check}): no fresh reading → NO_DATA`);
+      if(isFinal) pushAlert({type:"DATA_UNAVAILABLE", leaveBy:p.usualDep, reason:"No fresh traffic data for your route at the final check. LeaveBy cannot confirm you are on time."});
+    } else {
+      c.current=reading.current; c.usual=reading.usual;
+      c.delay=reading.current-reading.usual;
+      c.leaveBy=p.start-S.buffer-reading.current;
+      const thr=Math.max(DA.minDelay, Math.ceil(DA.pctDelay*reading.usual));
+      c.threshold=thr;
+      if(c.leaveBy<=p.now){ c.status="LEAVE_NOW"; c.lateBy=p.now-c.leaveBy; }
+      else if(c.delay>=thr){ c.status="LEAVE_EARLIER"; }
+      else c.status="ON_TRACK";
+      addLog(`check ${fmt(p.now)} (−${S.check}): current ${c.current} vs usual ${c.usual} → delay ${c.delay} (threshold ${thr}) → ${c.status}`);
+      if(c.status==="LEAVE_EARLIER"||c.status==="LEAVE_NOW"){
+        const last=S.alerts.find(a=>a.day===S.day && a.type!=="DATA_UNAVAILABLE");
+        const need=!last || (c.status==="LEAVE_NOW"&&last.type!=="LEAVE_NOW") || (last.leaveBy-c.leaveBy>=DA.realertMin);
+        if(need){
+          pushAlert({type:c.status, leaveBy:c.leaveBy, lateBy:c.lateBy,
+            reason:`Traffic is ${c.delay} min slower than usual (${c.current} min now vs ${c.usual} min usual).`});
+        } else addLog(`  no new alert (leave-by unchanged since last alert)`);
+      }
+    }
+    S.lastCheck=c; S.tab="today"; render();
+  }
+  function pushAlert(a){
+    a.day=S.day; a.at=plan().now; a.id=Date.now()+Math.random();
+    S.alerts.unshift(a);
+    addLog(`  ALERT ${a.type} sent (leave by ${fmt(a.leaveBy)})`);
+    showNotif(a);
+  }
+  function addLog(s){S.log.push(s); }
+
+  function showNotif(a){
+    const n=$("notif");
+    const cls=toMin(S.days[a.day].t);
+    let h,b;
+    if(a.type==="LEAVE_EARLIER"){h=`Leave earlier: leave by ${fmt(a.leaveBy)}`; b=`For your ${fmt(cls)} class. ${a.reason}`;}
+    else if(a.type==="LEAVE_NOW"){h=`Leave now: you may be ~${a.lateBy} min late`; b=`For your ${fmt(cls)} class. ${a.reason}`;}
+    else {h="Can’t confirm traffic"; b=`No traffic data for your route. Leave by your usual time (${fmt(a.leaveBy)}) or earlier.`;}
+    n.innerHTML=`<button type="button" class="open" id="nOpen" aria-label="Open LeaveBy: ${esc(h)}"><div class="t"><span>LeaveBy · simulated</span><span>${fmt(a.at)}</span></div>
+      <div class="h">${esc(h)}</div><div class="b">${esc(b)}</div></button>
+      <button type="button" class="x" id="nClose" aria-label="Dismiss notification">×</button>`;
+    n.classList.add("show");
+    $("nOpen").onclick=()=>{n.classList.remove("show");S.tab="today";render();};
+    $("nClose").onclick=()=>n.classList.remove("show");
+  }
+
+  // ---------- screens ----------
+  const errBox=k=>S.err[k]?`<div class="err" role="alert">${esc(S.err[k])}</div>`:"";
+  function welcome(){
+    return `<h2>Get to class on time</h2>
+      <p class="lead">Save your commute and your first class each day. On days when traffic is worse than usual, LeaveBy tells you the new time to leave — and why.</p>
+      <label for="em">KSU student e-mail</label><input id="em" type="email" value="${esc(S.email)}" autocomplete="email" aria-describedby="emh">
+      <div class="hint" id="emh">Must end in @student.ksu.edu.sa</div>${errBox("em")}
+      <label for="pw">Password</label><input id="pw" type="password" value="prototype" autocomplete="new-password">
+      <div class="consent"><input type="checkbox" id="cs" ${S.consent?"checked":""}>
+        <label for="cs">I agree that LeaveBy stores my KSU e-mail, one home area (to about 100 m) and my class times, only to send me leave-time alerts. I can delete my account at any time.</label></div>${errBox("cs")}
+      <div class="hint">Prototype only — nothing is stored or sent.</div>
+      <button class="btn" type="button" id="go">Create account</button>`;
+  }
+  function stepNav(nextLabel,nextId){
+    return `<button class="btn" type="button" id="${nextId}">${nextLabel}</button>
+      ${S.setupStep>1?`<button class="btn secondary" type="button" id="back">Back</button>`:(S.setupDone?"":`<button class="btn secondary" type="button" id="back">Back</button>`)}
+      ${S.setupDone?`<button class="btn link" type="button" id="cancel">Cancel — keep my current setup</button>`:""}`;
+  }
+  function setup(){
+    const st=`<div class="steps" aria-label="Step ${S.setupStep} of 3">${[1,2,3].map(i=>`<span class="${i<=S.setupStep?"on":""}"></span>`).join("")}</div><p class="stepn">Step ${S.setupStep} of 3</p>`;
+    if(S.setupStep===1) return st+`<h2>Your commute</h2>
+      <p class="lead">One route only: from where you usually leave to your campus parking.</p>
+      <label for="org">Leaving from</label><input id="org" value="${esc(S.draft.origin)}" placeholder="e.g. Home — Al Narjis">
+      <div class="hint">In the app this is a map pin, stored to about 100 m.</div>${errBox("org")}
+      <label for="gate">Parking area</label>
+      <select id="gate">${AREAS.map(g=>`<option ${g===S.draft.area?"selected":""}>${esc(g)}</option>`).join("")}</select>
+      ${stepNav("Next","next")}`;
+    if(S.setupStep===2) return st+`<h2>First class each day</h2>
+      <p class="lead">Only the first class matters — that’s the one you drive to.</p>
+      <div class="daygrid">${DAYS.map(d=>`
+        <span class="d">${d}</span>
+        <input aria-label="${DAYNAMES[d]} first class time" type="time" min="${TMIN}" max="${TMAX}" id="t_${d}" value="${S.draft.days[d].t}" ${S.draft.days[d].on?"":"disabled"}>
+        <label class="chk"><input type="checkbox" id="c_${d}" ${S.draft.days[d].on?"":"checked"}> No class</label>`).join("")}</div>
+      <div class="hint">Times between ${TMIN} and ${TMAX}.</div>${errBox("days")}
+      ${S.warnNoDays?`<div class="warnbox" role="alert">No class days are selected, so LeaveBy will not send any alerts. <button type="button" class="btn secondary" id="anyway">Continue anyway</button></div>`:""}
+      ${stepNav("Next","next")}`;
+    return st+`<h2>Parking and walking time</h2>
+      <p class="lead">Minutes from <strong>${esc(S.draft.area.replace("KSU — ",""))}</strong> to your classroom, including finding a spot.</p>
+      <div class="stepper"><button type="button" id="minus" aria-label="One minute less">−</button>
+      <output id="buf" aria-live="polite">${S.draft.buffer} min</output>
+      <button type="button" id="plus" aria-label="One minute more">+</button></div>
+      <div class="chips" role="group" aria-label="Quick picks">${[10,15,20,30].map(v=>`<button type="button" class="chip" data-b="${v}" aria-pressed="${S.draft.buffer===v}">${v} min</button>`).join("")}</div>
+      <div class="hint">Default 15 min. Range 0–60.</div>
+      ${stepNav("Save and finish","finish")}`;
+  }
+  function nextCheckLine(c){
+    const order=["60","30","10"]; const i=order.indexOf(S.check);
+    if(i<2){ return `Next check at ${fmt(c.usualDep-Number(order[i+1]))}.`; }
+    return "That was today’s final check.";
+  }
+  function workings(c){
+    const rows = c.status==="NO_DATA"
+      ? [["Checked at",fmt(c.run)],["Travel time now","unavailable"],["Your usual leave time",fmt(c.usualDep)]]
+      : [["Checked at",fmt(c.run)],["Travel time now",c.current+" min"],["Usual travel time",c.usual+" min"],["Parking + walking",S.buffer+" min"],["Your usual leave time",fmt(c.usualDep)]];
+    return `<details class="how"><summary>How this was worked out</summary>
+      <p>Leave-by time = first class − parking and walking − travel time now. LeaveBy only alerts you when traffic is clearly slower than usual.</p>
+      <table class="facts">${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table></details>`;
+  }
+  function today(){
+    const d=S.days[S.day];
+    const head=`<p class="lead" style="margin-bottom:10px"><strong>${DAYNAMES[S.day]}</strong> · ${d.on?`first class ${d.t}`:"no class"} · parking + walking ${S.buffer} min</p>`;
+    const c=S.lastCheck;
+    if(!d.on) return head+`<div class="status s-none"><span class="tag">NO CLASS TODAY</span><div class="why">No checks are scheduled.</div></div>`;
+    if(S.skipped[S.day]) return head+`<div class="status s-none"><span class="tag">SKIPPED</span><div class="why">You told LeaveBy you’re not going in today. No checks.</div></div>`+skipBtn();
+    if(!c||c.day!==S.day){
+      const p=plan();
+      return head+`<div class="status s-none"><span class="tag">WAITING FOR FIRST CHECK</span>
+        <div class="why">First traffic check at ${fmt(p.usualDep-60)}. Until then, plan to leave at your usual time (${fmt(p.usualDep)}).</div></div>`+skipBtn();
+    }
+    let card="";
+    const earlier=c.usualDep-(c.leaveBy??c.usualDep);
+    if(c.status==="ON_TRACK") card=`<div class="status s-ok"><span class="tag">ON TRACK</span>
+        <div class="big">${earlier<=0?`Leave at ${fmt(c.usualDep)}`:`Leave by ${fmt(c.leaveBy)}`}</div>
+        <div class="why">${earlier<=0?"Your usual time works today.":`${earlier} min earlier than your usual ${fmt(c.usualDep)} — traffic is only slightly slower than usual, so no alert was sent.`}</div>
+        <div class="next">${nextCheckLine(c)}</div></div>`;
+    else if(c.status==="LEAVE_EARLIER") card=`<div class="status s-warn"><span class="tag">LEAVE EARLIER</span>
+        <div class="big">Leave by ${fmt(c.leaveBy)}</div>
+        <div class="why">${earlier} min earlier than your usual ${fmt(c.usualDep)}. Traffic is ${c.delay} min slower than usual on your route.</div>
+        <div class="next">${nextCheckLine(c)}</div></div>`;
+    else if(c.status==="LEAVE_NOW") card=`<div class="status s-late"><span class="tag">LEAVE NOW</span>
+        <div class="big">You may be ~${c.lateBy} min late</div>
+        <div class="why">To arrive on time you needed to leave by ${fmt(c.leaveBy)}. Traffic is ${c.delay} min slower than usual. Drive safely — don’t rush.</div>
+        <div class="next">${nextCheckLine(c)}</div></div>`;
+    else card=`<div class="status s-nodata"><span class="tag">CAN’T CONFIRM TRAFFIC</span>
+        <div class="big" style="font-size:26px">No traffic data</div>
+        <div class="why">LeaveBy could not get a fresh travel time for your route, so it <strong>cannot say you are on time</strong>. Leave by your usual time (${fmt(c.usualDep)}) or earlier.</div>
+        <div class="next">${c.final?"That was today’s final check.":nextCheckLine(c)+" We’ll try again then."}</div></div>`;
+    return head+card+workings(c)+`<div class="srcnote">Source: simulated traffic (scenario “${S.scenario}”). Not real road conditions.</div>`+skipBtn();
+  }
+  function skipBtn(){ return S.days[S.day].on ? `<button class="btn secondary" type="button" id="skip">${S.skipped[S.day]?"Undo — I am going in today":"I’m not going in today"}</button>`:""; }
+  function history(){
+    if(!S.alerts.length) return `<h2>Alert history</h2><div class="empty">No alerts yet. You only hear from LeaveBy when you need to leave earlier or when traffic can’t be checked.</div>`;
+    const lbl=a=>a.type==="LEAVE_EARLIER"?`Leave earlier: leave by ${fmt(a.leaveBy)}`:a.type==="LEAVE_NOW"?`Leave now: you may be ~${a.lateBy} min late`:`Can’t confirm traffic: leave by ${fmt(a.leaveBy)} or earlier`;
+    return `<h2>Alert history</h2><ul class="hist">${S.alerts.map(a=>`<li><strong>${esc(lbl(a))}</strong><div>${esc(a.reason)}</div><div class="m">${DAYNAMES[a.day]} · sent ${fmt(a.at)} · simulated</div></li>`).join("")}</ul>`;
+  }
+  function settings(){
+    return `<h2>Your setup</h2>
+      <table class="facts"><tr><td>Leaving from</td><td>${esc(S.commute.origin)}</td></tr>
+      <tr><td>Parking area</td><td>${esc(S.commute.area.replace("KSU — ",""))}</td></tr>
+      ${DAYS.map(d=>`<tr><td>${DAYNAMES[d]}</td><td>${S.days[d].on?S.days[d].t:"No class"}</td></tr>`).join("")}
+      <tr><td>Parking + walking</td><td>${S.buffer} min</td></tr></table>
+      <button class="btn secondary" type="button" id="edit">Edit setup</button>`;
+  }
+
+  function render(){
+    const scr=$("screen"), tabs=$("tabs");
+    const p=plan();
+    $("clock").textContent = S.setupDone && p ? `Now ${fmt(p.now)} (simulated)` : "";
+    if(S.screen!=="app"){
+      scr.innerHTML = S.screen==="welcome"?welcome():setup();
+      tabs.innerHTML="";
+    } else {
+      scr.innerHTML = S.tab==="today"?today():S.tab==="history"?history():settings();
+      tabs.innerHTML=[["today","Today"],["history","Alerts"],["settings","Setup"]].map(([k,l])=>`<button type="button" data-t="${k}" ${S.tab===k?'aria-current="page"':""}>${l}</button>`).join("");
+      tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render();});
+    }
+    wire();
+    document.querySelectorAll("#scen button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.scenario));
+    document.querySelectorAll("#chk button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.check));
+    $("dayc").innerHTML=DAYS.map(d=>`<button type="button" data-v="${d}" aria-pressed="${d===S.day}">${d}${S.days[d].on?" "+S.days[d].t:" (no class)"}</button>`).join("");
+    $("dayc").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.day=b.dataset.v;S.lastCheck=null;render();});
+    const thr=Math.max(DA.minDelay,Math.ceil(DA.pctDelay*SIM[S.scenario].usual));
+    $("rule").innerHTML=`<strong>Rule used (design assumptions)</strong><br>
+      <code>usual_departure = first_class − buffer − usual</code><br>
+      <code>leave_by = first_class − buffer − current</code><br>
+      <code>delay = current − usual</code> → LEAVE EARLIER if <code>delay ≥ max(${DA.minDelay}, 15% × usual)</code> = +${thr} min (DA-1)<br>
+      LEAVE NOW if <code>leave_by ≤ now</code> · NO DATA if no reading or older than ${DA.freshMin} min (DA-3)<br>
+      Scenario “${S.scenario}”: usual ${SIM[S.scenario].usual} min, current ${SIM[S.scenario].current??"— (missing)"}`;
+    $("log").textContent=S.log.length?S.log.join("\n"):"(no checks run yet)";
+    $("run").disabled=!S.setupDone||S.screen!=="app";
+  }
+  function startEdit(){ S.draft=JSON.parse(JSON.stringify({origin:S.commute.origin,area:S.commute.area,days:S.days,buffer:S.buffer})); S.err={}; S.warnNoDays=false; }
+  function wire(){
+    const on=(id,f)=>{const e=$(id); if(e) e.onclick=f;};
+    on("go",()=>{
+      S.email=$("em").value.trim(); S.consent=$("cs").checked; S.err={};
+      if(!/^[^@\s]+@student\.ksu\.edu\.sa$/i.test(S.email)) S.err.em="Use your KSU student e-mail (…@student.ksu.edu.sa).";
+      if(!S.consent) S.err.cs="Please agree to how your data is used — LeaveBy can’t send alerts without it.";
+      if(Object.keys(S.err).length) return render();
+      S.screen="setup"; S.setupStep=1; startEdit(); render();
+    });
+    on("next",()=>{ if(!saveStep()) return render(); S.setupStep++; render(); });
+    on("anyway",()=>{ S.warnNoDays=false; S.ackNoDays=true; S.setupStep++; render(); });
+    on("back",()=>{ saveStep(true); S.err={}; S.warnNoDays=false; if(S.setupStep===1){S.screen="welcome";} else S.setupStep--; render(); });
+    on("cancel",()=>{ S.screen="app"; S.tab="settings"; S.err={}; S.warnNoDays=false; render(); });
+    on("minus",()=>{S.draft.buffer=Math.max(0,S.draft.buffer-1);render();});
+    on("plus",()=>{S.draft.buffer=Math.min(60,S.draft.buffer+1);render();});
+    document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{S.draft.buffer=Number(b.dataset.b);render();});
+    on("finish",()=>{
+      S.commute={origin:S.draft.origin,area:S.draft.area}; S.days=S.draft.days; S.buffer=S.draft.buffer;
+      S.setupDone=true; S.screen="app"; S.tab="today"; S.lastCheck=null; render();
+    });
+    on("edit",()=>{ startEdit(); S.screen="setup"; S.setupStep=1; render(); });
+    on("skip",()=>{S.skipped[S.day]=!S.skipped[S.day];S.lastCheck=null;addLog(`${S.day}: ${S.skipped[S.day]?"skipped":"skip undone"} (UC-10)`);render();});
+    DAYS.forEach(d=>{const c=$("c_"+d); if(c) c.onchange=()=>{const t=$("t_"+d); t.disabled=c.checked;};});
+  }
+  // returns false if the step has errors (lenient=true: keep values, skip checks)
+  function saveStep(lenient){
+    S.err={};
+    if(S.setupStep===1){
+      S.draft.origin=$("org").value.trim(); S.draft.area=$("gate").value;
+      if(!lenient && !S.draft.origin){ S.err.org="Enter where you usually leave from."; return false; }
+    }
+    if(S.setupStep===2){
+      const bad=[];
+      DAYS.forEach(d=>{ const on=!$("c_"+d).checked, t=$("t_"+d).value||S.draft.days[d].t; S.draft.days[d]={on,t};
+        if(on && (toMin(t)<toMin(TMIN)||toMin(t)>toMin(TMAX))) bad.push(DAYNAMES[d]); });
+      if(lenient) return true;
+      if(bad.length){ S.err.days=`Check the time for ${bad.join(", ")} — it must be between ${TMIN} and ${TMAX}.`; return false; }
+      if(!DAYS.some(d=>S.draft.days[d].on) && !S.ackNoDays){ S.warnNoDays=true; return false; }
+    }
+    return true;
+  }
+  document.querySelectorAll("#scen button").forEach(b=>b.onclick=()=>{S.scenario=b.dataset.v;render();});
+  document.querySelectorAll("#chk button").forEach(b=>b.onclick=()=>{S.check=b.dataset.v;render();});
+  $("run").onclick=runCheck;
+  $("reset").onclick=()=>{S=initial();$("notif").classList.remove("show");render();};
+
+  // deep links for report screenshots: #shot=setup2|normal|heavy|heavy10|missing|missing10
+  const shot=(location.hash.match(/shot=(\w+)/)||[])[1];
+  if(shot){
+    if(shot.startsWith("setup")){S.screen="setup";S.setupStep=Number(shot.slice(5))||1;startEdit();}
+    else if(shot==="welcome"){}
+    else{
+      S.setupDone=true; S.screen="app"; S.consent=true;
+      const map={normal:["normal","30"],heavy:["heavy","60"],heavy10:["heavy","10"],missing:["missing","30"],missing10:["missing","10"]};
+      if(shot==="heavy10"){S.scenario="heavy";S.check="60";runCheck();$("notif").classList.remove("show");}
+      if(shot==="heavycard"){S.scenario="heavy";S.check="60";runCheck();$("notif").classList.remove("show");}
+      if(map[shot]){[S.scenario,S.check]=map[shot];runCheck();}
+    }
+  }
+  render();
+})();
+</script>
+</body>
+</html>
